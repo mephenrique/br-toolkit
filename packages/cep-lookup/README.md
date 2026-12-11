@@ -11,7 +11,7 @@ await getAddress("01001-000"); // { cep: "01001000", uf: "SP", city: "São Paulo
 await getAddress("01001-000", { strategy: "race", timeout: 2000, cache: true });
 ```
 
-Input is validated with `cep.validate` from `@br-toolkit/core`, so invalid or non-string input rejects with `cep.CepValidationError`. A CEP unknown to the providers rejects with `CepNotFoundError`; when every provider fails, it rejects with `CepProviderError`.
+Input is validated with `cep.validate` from `@br-toolkit/core`, so invalid or non-string input rejects with `cep.CepError`. A CEP unknown to the providers rejects with `CepNotFoundError`; when every provider fails, it rejects with `CepProviderError`.
 
 ## Node.js support
 

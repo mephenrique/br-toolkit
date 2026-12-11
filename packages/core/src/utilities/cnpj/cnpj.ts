@@ -2,8 +2,8 @@ import { assertOptions } from "../../common/assert.ts";
 import { formatProgressive } from "../../common/format.ts";
 import { runValidation } from "../../common/validate.ts";
 import { ALPHANUMERIC_CHARS, DIGIT_CHARS, CNPJ_LENGTH, CNPJ_RAW_PATTERN } from "./constants";
-import { assertValid, calcCheckDigits, CnpjError } from "./utils";
-import type { CnpjFormatOptions, CnpjGenerateOptions, CnpjValidationResult } from "./types";
+import { CNPJ_ERROR_MESSAGES, calcCheckDigits, CnpjError, findErrorCode } from "./utils";
+import type { Cnpj, CnpjFormatOptions, CnpjGenerateOptions, CnpjValidationResult } from "./types";
 
 function randomFrom(chars: string): string {
   return chars[Math.floor(Math.random() * chars.length)];
@@ -111,7 +111,7 @@ export function formatAsYouType(value: string): string {
  *   - `alphanumeric`: If `true`, the first 12 base characters may include
  *     uppercase letters; positions 13–14 are always digits.
  *   - `formatted`: If `true`, returns CNPJ in `XX.XXX.XXX/XXXX-XX` format.
- * @returns A valid CNPJ string.
+ * @returns A valid CNPJ string, typed as `Cnpj` because it always passes `isValid()`.
  *
  * @example
  * ```TypeScript
@@ -120,7 +120,7 @@ export function formatAsYouType(value: string): string {
  * generate({ alphanumeric: true }); // "12ABC34501DE35"
  * ```
  */
-export function generate(options: CnpjGenerateOptions = {}): string {
+export function generate(options: CnpjGenerateOptions = {}): Cnpj {
   assertOptions(options);
 
   const { formatted = false, alphanumeric = false } = options;
@@ -145,7 +145,27 @@ export function generate(options: CnpjGenerateOptions = {}): string {
   const checkDigits = calcCheckDigits(base12);
   const result = base12 + checkDigits;
 
-  return formatted ? format(result) : result;
+  // Valid by construction; the generate tests validate its output.
+  return (formatted ? format(result) : result) as Cnpj;
+}
+
+/**
+ * Checks whether `value` is a valid CNPJ without building an error object.
+ * Accepts exactly the same inputs as `validate()`; use `validate()` when you need
+ * the reason for a failure. Never throws.
+ *
+ * @param value - Value to check. Non-string values return `false`.
+ * @returns `true` if valid; narrows `value` to the branded `Cnpj` string type.
+ *
+ * @example
+ * ```TypeScript
+ * isValid("12.ABC.345/01DE-35"); // true
+ * isValid("12ABC34501DE99"); // false
+ * isValid(123); // false
+ * ```
+ */
+export function isValid(value: unknown): value is Cnpj {
+  return typeof value === "string" && findErrorCode(value) === null;
 }
 
 /**
@@ -164,5 +184,5 @@ export function generate(options: CnpjGenerateOptions = {}): string {
  * ```
  */
 export function validate(value: unknown): CnpjValidationResult {
-  return runValidation(value, "CNPJ", CnpjError, assertValid);
+  return runValidation(value, "CNPJ", CnpjError, findErrorCode, CNPJ_ERROR_MESSAGES);
 }

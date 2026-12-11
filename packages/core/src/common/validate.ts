@@ -1,8 +1,16 @@
-export type ValidationResult<E extends Error> =
-  | { success: true; error: null }
-  | { success: false; error: E };
+export type ValidationSuccess = { readonly success: true; readonly error: null };
 
-type ValidationErrorClass<E extends Error> = new (code: "INVALID_TYPE", message?: string) => E;
+export type ValidationResult<E extends Error> =
+  | ValidationSuccess
+  | { readonly success: false; readonly error: E };
+
+/** Shared success result; frozen because every caller receives the same object. */
+const VALID: ValidationSuccess = Object.freeze({ success: true, error: null });
+
+type ValidationErrorClass<C extends string, E extends Error> = new (
+  code: C | "INVALID_TYPE",
+  message?: string,
+) => E;
 
 function describeType(value: unknown): string {
   if (value === null) return "null";
@@ -11,15 +19,18 @@ function describeType(value: unknown): string {
 }
 
 /**
- * Shared `validate()` policy: non-strings return `INVALID_TYPE` without coercion,
- * `ErrorClass` failures from `assertValid` become results, and any other
- * exception is rethrown unchanged.
+ * Shared `validate()` policy: non-strings return `INVALID_TYPE` without coercion;
+ * strings are passed to the module's `findErrorCode`, and a returned code becomes
+ * an `ErrorClass` instance with the module's message. Error objects are built
+ * only on failure, and exceptions thrown by `findErrorCode` (internal defects)
+ * propagate unchanged.
  */
-export function runValidation<E extends Error>(
+export function runValidation<C extends string, E extends Error>(
   value: unknown,
   label: string,
-  ErrorClass: ValidationErrorClass<E>,
-  assertValid: (value: string) => void,
+  ErrorClass: ValidationErrorClass<C, E>,
+  findErrorCode: (value: string) => C | null,
+  messages: Readonly<Record<C, string>>,
 ): ValidationResult<E> {
   if (typeof value !== "string") {
     return {
@@ -31,15 +42,7 @@ export function runValidation<E extends Error>(
     };
   }
 
-  try {
-    assertValid(value);
+  const code = findErrorCode(value);
 
-    return { success: true, error: null };
-  } catch (error) {
-    if (error instanceof ErrorClass) {
-      return { success: false, error };
-    }
-
-    throw error;
-  }
+  return code === null ? VALID : { success: false, error: new ErrorClass(code, messages[code]) };
 }

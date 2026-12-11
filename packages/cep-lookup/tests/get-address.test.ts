@@ -24,7 +24,7 @@ describe("getAddress", () => {
 
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
-    await expect(getAddress("123")).rejects.toBeInstanceOf(cep.CepValidationError);
+    await expect(getAddress("123")).rejects.toBeInstanceOf(cep.CepError);
 
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -35,7 +35,7 @@ describe("getAddress", () => {
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
     await expect(getAddress(null as unknown as string)).rejects.toMatchObject({
-      name: "CepValidationError",
+      name: "CepError",
       code: "INVALID_TYPE",
     });
 
@@ -93,7 +93,7 @@ describe("getAddress", () => {
     ) as typeof fetch;
 
     await expect(getAddress("00000000", { providers: ["viacep"] })).rejects.toBeInstanceOf(
-      cep.CepValidationError,
+      cep.CepError,
     );
   });
 
@@ -157,7 +157,7 @@ describe("getAddress", () => {
         strategy: "race",
         providers: ["viacep", "brasilapi"],
       }),
-    ).rejects.toBeInstanceOf(cep.CepValidationError);
+    ).rejects.toBeInstanceOf(cep.CepError);
   });
 
   it("cache hit skips providers", async () => {

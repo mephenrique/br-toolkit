@@ -311,12 +311,20 @@ describe("cpf.validate", () => {
     },
   );
 
-  it("returns the original expected validation error", () => {
-    const error = new CpfError("INVALID_FORMAT");
-    vi.spyOn(cpfUtils, "assertValid").mockImplementation(() => {
-      throw error;
-    });
-    expect(cpf.validate("52263944621").error).toBe(error);
+  it("builds the module error from the code returned by findErrorCode", () => {
+    vi.spyOn(cpfUtils, "findErrorCode").mockReturnValue("INVALID_CHECKSUM");
+    const result = cpf.validate("52263944621");
+    expect(result.success).toBe(false);
+    expect(result.error).toBeInstanceOf(CpfError);
+    expect(result.error?.code).toBe("INVALID_CHECKSUM");
+    expect(result.error?.message).toBe("Invalid CPF check digits.");
+  });
+
+  it("returns a shared, frozen success result", () => {
+    const result = cpf.validate("52263944621");
+    expect(result).toEqual({ success: true, error: null });
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(cpf.validate("52263944621")).toBe(result);
   });
 
   it.each([
@@ -327,7 +335,7 @@ describe("cpf.validate", () => {
     null,
     undefined,
   ])("rethrows unexpected exceptions unchanged %#", (error) => {
-    vi.spyOn(cpfUtils, "assertValid").mockImplementation(() => {
+    vi.spyOn(cpfUtils, "findErrorCode").mockImplementation(() => {
       throw error;
     });
 
@@ -357,6 +365,60 @@ describe("cpf.validate", () => {
   });
 });
 
+describe("cpf.isValid", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    "52263944621",
+    "522.639.446-21",
+    "52263944622",
+    "11111111111",
+    "123",
+    " 52263944621 ",
+    "522639446-21",
+  ])("agrees with validate() for %j", (value) => {
+    expect(cpf.isValid(value)).toBe(cpf.validate(value).success);
+  });
+
+  it.each([null, undefined, 123, {}, [], new String("52263944621"), Symbol("x")])(
+    "returns false without throwing for non-string input %#",
+    (value) => {
+      expect(cpf.isValid(value)).toBe(false);
+    },
+  );
+
+  it("decides through findErrorCode", () => {
+    const spy = vi.spyOn(cpfUtils, "findErrorCode");
+    expect(cpf.isValid("123")).toBe(false);
+    expect(spy).toHaveBeenCalledExactlyOnceWith("123");
+    expect(spy).toHaveReturnedWith("INVALID_FORMAT");
+  });
+
+  it("propagates unexpected exceptions from findErrorCode", () => {
+    const defect = new Error("Internal defect");
+    vi.spyOn(cpfUtils, "findErrorCode").mockImplementation(() => {
+      throw defect;
+    });
+    expect(() => cpf.isValid("52263944621")).toThrow(defect);
+  });
+
+  it("narrows to the branded type without collapsing string to never", () => {
+    const input: unknown = "52263944621";
+    if (cpf.isValid(input)) {
+      expectTypeOf(input).toEqualTypeOf<cpf.Cpf>();
+      expectTypeOf(input).toExtend<string>();
+    }
+
+    const text: string = "123";
+    if (!cpf.isValid(text)) {
+      expectTypeOf(text).toEqualTypeOf<string>();
+    }
+
+    const values: string[] = ["52263944621", "123"];
+    expectTypeOf(values.filter(cpf.isValid)).toEqualTypeOf<cpf.Cpf[]>();
+  });
+});
+
 describe("CpfError", () => {
   it("is a proper subclass of Error", () => {
     const err = new CpfError("INVALID_FORMAT");
@@ -379,6 +441,13 @@ describe("CpfError", () => {
 });
 
 describe("cpf.generate", () => {
+  it("returns the branded type, accepted wherever a string is", () => {
+    const generated = cpf.generate({ formatted: true });
+    expectTypeOf(generated).toEqualTypeOf<cpf.Cpf>();
+    expectTypeOf(generated).toExtend<string>();
+    expect(cpf.isValid(generated)).toBe(true);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

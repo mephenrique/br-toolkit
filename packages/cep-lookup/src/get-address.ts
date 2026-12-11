@@ -10,7 +10,7 @@ import { resolveCacheConfig, runFallback, runRace } from "./utils";
  * @param value - The CEP string to resolve.
  * @param options - Optional configuration for provider resolution, caching, timeout, and strategy.
  * @returns A promise that resolves to the address details.
- * @throws {cep.CepValidationError} From `@br-toolkit/core`, if the value is not a string (`INVALID_TYPE`) or the CEP is invalid.
+ * @throws {cep.CepError} From `@br-toolkit/core`, if the value is not a string (`INVALID_TYPE`) or the CEP is invalid.
  * @throws {CepNotFoundError} If the CEP is not found by the providers.
  * @throws {CepProviderError} If all providers fail to respond.
  *

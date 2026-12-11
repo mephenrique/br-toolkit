@@ -53,30 +53,38 @@ export function calcCheckDigits(base12: string): string {
   return d1.toString() + d2.toString();
 }
 
+/** Error codes `findErrorCode` can return; `INVALID_TYPE` is handled before it runs. */
+export type CnpjRuleErrorCode = Exclude<CnpjErrorCode, "INVALID_TYPE">;
+
+export const CNPJ_ERROR_MESSAGES: Readonly<Record<CnpjRuleErrorCode, string>> = {
+  INVALID_FORMAT:
+    "Only 12 alphanumeric chars plus 2 digits or ##.###.###/####-## format are accepted.",
+  REPEATED_DIGITS: "CNPJ cannot consist of all identical characters.",
+  INVALID_CHECKSUM: "Invalid CNPJ check digits.",
+};
+
 /**
- * Core validator — always throws CnpjError on failure, never returns.
- * Used internally by cnpj.validate().
+ * Core validator — returns the first failing rule's code, or `null` if valid.
+ * Never throws for invalid input and never constructs an Error or result object.
+ * Used internally by cnpj.isValid() and cnpj.validate().
  */
-export function assertValid(value: string): void {
+export function findErrorCode(value: string): CnpjRuleErrorCode | null {
   if (!CNPJ_RAW_PATTERN.test(value) && !CNPJ_FORMATTED_PATTERN.test(value)) {
-    throw new CnpjError(
-      "INVALID_FORMAT",
-      "Only 12 alphanumeric chars plus 2 digits or ##.###.###/####-## format are accepted.",
-    );
+    return "INVALID_FORMAT";
   }
 
   const normalized = value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 
   // Reject all-same-character CNPJs (e.g. "00000000000000")
   if (/^(.)\1{13}$/.test(normalized)) {
-    throw new CnpjError("REPEATED_DIGITS", "CNPJ cannot consist of all identical characters.");
+    return "REPEATED_DIGITS";
   }
 
   const base12 = normalized.slice(0, CNPJ_BASE_LENGTH);
-  const expectedDV = calcCheckDigits(base12);
-  const actualDV = normalized.slice(CNPJ_BASE_LENGTH);
 
-  if (expectedDV !== actualDV) {
-    throw new CnpjError("INVALID_CHECKSUM", "Invalid CNPJ check digits.");
+  if (calcCheckDigits(base12) !== normalized.slice(CNPJ_BASE_LENGTH)) {
+    return "INVALID_CHECKSUM";
   }
+
+  return null;
 }

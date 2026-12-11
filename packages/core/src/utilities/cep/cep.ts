@@ -2,8 +2,8 @@ import { assertOptions } from "../../common/assert.ts";
 import { formatProgressive } from "../../common/format.ts";
 import { runValidation } from "../../common/validate.ts";
 import { CEP_LENGTH, CEP_RAW_PATTERN } from "./constants";
-import type { CepFormatOptions, CepValidationResult } from "./types";
-import { assertValid, CepValidationError } from "./utils";
+import type { Cep, CepFormatOptions, CepValidationResult } from "./types";
+import { CEP_ERROR_MESSAGES, CepError, findErrorCode } from "./utils";
 
 /**
  * Normalizes a CEP string by stripping all non-digit characters.
@@ -29,22 +29,41 @@ export function normalize(value: string): string {
 }
 
 /**
+ * Checks whether `value` is a valid CEP without building an error object.
+ * Accepts exactly the same inputs as `validate()`; use `validate()` when you need
+ * the reason for a failure. Never throws.
+ *
+ * @param value - Value to check. Non-string values return `false`.
+ * @returns `true` if valid; narrows `value` to the branded `Cep` string type.
+ *
+ * @example
+ * ```TypeScript
+ * isValid("01001-000"); // true
+ * isValid("00000-000"); // false
+ * isValid(123); // false
+ * ```
+ */
+export function isValid(value: unknown): value is Cep {
+  return typeof value === "string" && findErrorCode(value) === null;
+}
+
+/**
  * Validates CEP format and repeated digits without checking postal assignment.
  *
  * @param value - CEP value to validate.
- * @returns `{ success: true, error: null }` if valid; `{ success: false, error: CepValidationError }` if invalid.
+ * @returns `{ success: true, error: null }` if valid; `{ success: false, error: CepError }` if invalid.
  * Non-string values return `INVALID_TYPE`. Unexpected internal exceptions are rethrown.
  *
  * @example
  * ```TypeScript
  * validate("01001-000"); // { success: true, error: null }
  * validate("01001000"); // { success: true, error: null }
- * validate("123"); // { success: false, error: CepValidationError }
- * validate("01001-A00"); // { success: false, error: CepValidationError }
+ * validate("123"); // { success: false, error: CepError }
+ * validate("01001-A00"); // { success: false, error: CepError }
  * ```
  */
 export function validate(value: unknown): CepValidationResult {
-  return runValidation(value, "CEP", CepValidationError, assertValid);
+  return runValidation(value, "CEP", CepError, findErrorCode, CEP_ERROR_MESSAGES);
 }
 
 /**

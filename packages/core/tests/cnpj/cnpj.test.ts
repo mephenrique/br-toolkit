@@ -217,12 +217,20 @@ describe("cnpj.validate", () => {
     expect(cnpj.validate(value).error?.code).toBe("INVALID_FORMAT");
   });
 
-  it("returns the original expected validation error", () => {
-    const error = new CnpjError("INVALID_FORMAT");
-    vi.spyOn(cnpjUtils, "assertValid").mockImplementation(() => {
-      throw error;
-    });
-    expect(cnpj.validate("73450392000164").error).toBe(error);
+  it("builds the module error from the code returned by findErrorCode", () => {
+    vi.spyOn(cnpjUtils, "findErrorCode").mockReturnValue("INVALID_CHECKSUM");
+    const result = cnpj.validate("73450392000164");
+    expect(result.success).toBe(false);
+    expect(result.error).toBeInstanceOf(CnpjError);
+    expect(result.error?.code).toBe("INVALID_CHECKSUM");
+    expect(result.error?.message).toBe("Invalid CNPJ check digits.");
+  });
+
+  it("returns a shared, frozen success result", () => {
+    const result = cnpj.validate("73450392000164");
+    expect(result).toEqual({ success: true, error: null });
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(cnpj.validate("73450392000164")).toBe(result);
   });
 
   it.each([
@@ -233,7 +241,7 @@ describe("cnpj.validate", () => {
     null,
     undefined,
   ])("rethrows unexpected exceptions unchanged %#", (error) => {
-    vi.spyOn(cnpjUtils, "assertValid").mockImplementation(() => {
+    vi.spyOn(cnpjUtils, "findErrorCode").mockImplementation(() => {
       throw error;
     });
 
@@ -260,6 +268,61 @@ describe("cnpj.validate", () => {
       expectTypeOf(failureResult.error).toEqualTypeOf<cnpj.CnpjError>();
       expectTypeOf(failureResult.error.code).toEqualTypeOf<cnpj.CnpjErrorCode>();
     }
+  });
+});
+
+describe("cnpj.isValid", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    "73450392000164",
+    "73.450.392/0001-64",
+    "12ABC34501DE35",
+    "12.ABC.345/01DE-35",
+    "12ABC34501DE99",
+    "00000000000000",
+    "123",
+    "73450392000164\n",
+  ])("agrees with validate() for %j", (value) => {
+    expect(cnpj.isValid(value)).toBe(cnpj.validate(value).success);
+  });
+
+  it.each([null, undefined, 123, {}, [], new String("73450392000164"), Symbol("x")])(
+    "returns false without throwing for non-string input %#",
+    (value) => {
+      expect(cnpj.isValid(value)).toBe(false);
+    },
+  );
+
+  it("decides through findErrorCode", () => {
+    const spy = vi.spyOn(cnpjUtils, "findErrorCode");
+    expect(cnpj.isValid("123")).toBe(false);
+    expect(spy).toHaveBeenCalledExactlyOnceWith("123");
+    expect(spy).toHaveReturnedWith("INVALID_FORMAT");
+  });
+
+  it("propagates unexpected exceptions from findErrorCode", () => {
+    const defect = new Error("Internal defect");
+    vi.spyOn(cnpjUtils, "findErrorCode").mockImplementation(() => {
+      throw defect;
+    });
+    expect(() => cnpj.isValid("73450392000164")).toThrow(defect);
+  });
+
+  it("narrows to the branded type without collapsing string to never", () => {
+    const input: unknown = "73450392000164";
+    if (cnpj.isValid(input)) {
+      expectTypeOf(input).toEqualTypeOf<cnpj.Cnpj>();
+      expectTypeOf(input).toExtend<string>();
+    }
+
+    const text: string = "123";
+    if (!cnpj.isValid(text)) {
+      expectTypeOf(text).toEqualTypeOf<string>();
+    }
+
+    const values: string[] = ["73450392000164", "123"];
+    expectTypeOf(values.filter(cnpj.isValid)).toEqualTypeOf<cnpj.Cnpj[]>();
   });
 });
 
@@ -292,6 +355,13 @@ describe("CnpjError", () => {
 });
 
 describe("cnpj.generate", () => {
+  it("returns the branded type, accepted wherever a string is", () => {
+    const generated = cnpj.generate({ formatted: true });
+    expectTypeOf(generated).toEqualTypeOf<cnpj.Cnpj>();
+    expectTypeOf(generated).toExtend<string>();
+    expect(cnpj.isValid(generated)).toBe(true);
+  });
+
   it("generates a valid 14-character numeric CNPJ by default", () => {
     const generated = cnpj.generate();
     expect(generated).toMatch(/^\d{14}$/);
