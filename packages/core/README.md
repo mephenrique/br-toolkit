@@ -95,14 +95,4 @@ CPF and CNPJ checksum validation checks structural consistency only. It neither 
 
 ## CEP address lookup
 
-`@br-toolkit/core` performs no I/O. `cep.getAddress`, `cep.clearCache`, `cep.resetThrottler`, `cep.PROVIDERS`, `cep.CepNotFoundError`, and `cep.CepProviderError` moved to [`@br-toolkit/cep-lookup`](../cep-lookup), which is versioned separately because it depends on third-party provider APIs:
-
-```ts
-// Before
-import { cep } from "@br-toolkit/core";
-await cep.getAddress("01001-000");
-
-// After
-import { getAddress } from "@br-toolkit/cep-lookup";
-await getAddress("01001-000");
-```
+`@br-toolkit/core` performs no I/O. To look up an address from a CEP, use [`@br-toolkit/cep-lookup`](../cep-lookup), which is versioned separately because it depends on third-party provider APIs.
