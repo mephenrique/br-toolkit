@@ -27,32 +27,41 @@ export function computeCheckDigit(digits: number[], weightStart: number): number
   return remainder < 2 ? 0 : 11 - remainder;
 }
 
+/** Error codes `findErrorCode` can return; `INVALID_TYPE` is handled before it runs. */
+export type CpfRuleErrorCode = Exclude<CpfErrorCode, "INVALID_TYPE">;
+
+export const CPF_ERROR_MESSAGES: Readonly<Record<CpfRuleErrorCode, string>> = {
+  INVALID_FORMAT: "Only 11 digits or ###.###.###-## format are accepted.",
+  REPEATED_DIGITS: "CPF cannot contain all identical digits.",
+  INVALID_CHECKSUM: "Invalid CPF check digits.",
+};
+
 /**
- * Core validator — always throws CpfError on failure, never returns false.
- * Used internally by cpf.validate().
+ * Core validator — returns the first failing rule's code, or `null` if valid.
+ * Never throws for invalid input and never constructs an Error or result object.
+ * Used internally by cpf.isValid() and cpf.validate().
  */
-export function assertValid(value: string): void {
+export function findErrorCode(value: string): CpfRuleErrorCode | null {
   if (!CPF_RAW_PATTERN.test(value) && !CPF_FORMATTED_PATTERN.test(value)) {
-    throw new CpfError("INVALID_FORMAT", "Only 11 digits or ###.###.###-## format are accepted.");
+    return "INVALID_FORMAT";
   }
 
   const normalized = value.replace(/[^0-9]/g, "");
 
   if (/^(\d)\1{10}$/.test(normalized)) {
-    throw new CpfError("REPEATED_DIGITS", "CPF cannot contain all identical digits.");
+    return "REPEATED_DIGITS";
   }
 
   const digits = Array.from(normalized, Number);
 
-  const firstCheckDigit = computeCheckDigit(digits.slice(0, 9), 10);
-  if (firstCheckDigit !== digits[9]) {
-    throw new CpfError("INVALID_CHECKSUM", "Invalid CPF check digits.");
+  if (
+    computeCheckDigit(digits.slice(0, 9), 10) !== digits[9] ||
+    computeCheckDigit(digits.slice(0, 10), 11) !== digits[10]
+  ) {
+    return "INVALID_CHECKSUM";
   }
 
-  const secondCheckDigit = computeCheckDigit(digits.slice(0, 10), 11);
-  if (secondCheckDigit !== digits[10]) {
-    throw new CpfError("INVALID_CHECKSUM", "Invalid CPF check digits.");
-  }
+  return null;
 }
 
 function describeReceived(value: unknown): string {

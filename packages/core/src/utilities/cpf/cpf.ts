@@ -2,8 +2,15 @@ import { assertOptions } from "../../common/assert.ts";
 import { formatProgressive } from "../../common/format.ts";
 import { runValidation } from "../../common/validate.ts";
 import { CPF_FORMATTED_PATTERN, CPF_LENGTH, CPF_RAW_PATTERN } from "./constants";
-import { CpfError, randomDigit, computeCheckDigit, assertValid, assertMaskOptions } from "./utils";
-import type { CpfGenerateOptions, CpfMaskOptions, CpfValidationResult } from "./types";
+import {
+  CPF_ERROR_MESSAGES,
+  CpfError,
+  randomDigit,
+  computeCheckDigit,
+  findErrorCode,
+  assertMaskOptions,
+} from "./utils";
+import type { Cpf, CpfGenerateOptions, CpfMaskOptions, CpfValidationResult } from "./types";
 
 /**
  * Extracts all ASCII digits from a CPF string without validating it.
@@ -144,7 +151,8 @@ export function formatAsYouType(value: string): string {
  *
  * @param options - Optional generation options:
  * - `formatted`: A boolean; if `true`, returns `XXX.XXX.XXX-XX`.
- * @returns An 11-digit CPF string, with punctuation when requested.
+ * @returns An 11-digit CPF string, with punctuation when requested, typed as `Cpf`
+ *   because it always passes `isValid()`.
  * @throws {TypeError} If options are invalid, formatted is not a boolean.
  *
  * @example
@@ -153,7 +161,7 @@ export function formatAsYouType(value: string): string {
  * generate({ formatted: true }); // "123.456.789-09"
  * ```
  */
-export function generate(options: CpfGenerateOptions = {}): string {
+export function generate(options: CpfGenerateOptions = {}): Cpf {
   assertOptions(options);
 
   const { formatted = false } = options;
@@ -181,7 +189,27 @@ export function generate(options: CpfGenerateOptions = {}): string {
 
   const generated = [...withFirst, secondCheckDigit].join("");
 
-  return formatted ? format(generated) : generated;
+  // Valid by construction; the generate tests validate its output.
+  return (formatted ? format(generated) : generated) as Cpf;
+}
+
+/**
+ * Checks whether `value` is a valid CPF without building an error object.
+ * Accepts exactly the same inputs as `validate()`; use `validate()` when you need
+ * the reason for a failure. Never throws.
+ *
+ * @param value - Value to check. Non-string values return `false`.
+ * @returns `true` if valid; narrows `value` to the branded `Cpf` string type.
+ *
+ * @example
+ * ```TypeScript
+ * isValid("522.639.446-21"); // true
+ * isValid("522.639.446-22"); // false
+ * isValid(123); // false
+ * ```
+ */
+export function isValid(value: unknown): value is Cpf {
+  return typeof value === "string" && findErrorCode(value) === null;
 }
 
 /**
@@ -203,5 +231,5 @@ export function generate(options: CpfGenerateOptions = {}): string {
  * ```
  */
 export function validate(value: unknown): CpfValidationResult {
-  return runValidation(value, "CPF", CpfError, assertValid);
+  return runValidation(value, "CPF", CpfError, findErrorCode, CPF_ERROR_MESSAGES);
 }

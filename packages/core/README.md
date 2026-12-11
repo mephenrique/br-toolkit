@@ -41,7 +41,7 @@ Empty, partial, overlong, or malformed strings return `null`. Non-string CPF val
 
 ### CPF generation
 
-`cpf.generate(options?: { formatted?: boolean }): string` creates test fixtures with valid CPF check digits. It returns 11 digits by default, preserving leading zeroes; `{ formatted: true }` adds punctuation as `XXX.XXX.XXX-XX`. Omitted or `undefined` options and `formatted` use the default. Invalid options containers and non-boolean `formatted` values throw `TypeError`.
+`cpf.generate(options?: { formatted?: boolean }): cpf.Cpf` creates test fixtures with valid CPF check digits. It returns 11 digits by default, preserving leading zeroes; `{ formatted: true }` adds punctuation as `XXX.XXX.XXX-XX`. Omitted or `undefined` options and `formatted` use the default. Invalid options containers and non-boolean `formatted` values throw `TypeError`.
 
 Region control is excluded from the 1.0 API. The former `uf` option and `UFS_REGION_MAP` export are removed: the ninth digit describes the fiscal region at initial registration and does not identify a person's current state. TypeScript flags `uf` and `region` in object literals as unknown properties; JavaScript callers passing them get no error, and the options are ignored (the ninth digit is random). Remove those options when migrating.
 
@@ -60,7 +60,9 @@ Generation uses `Math.random`, which is not cryptographically secure. Generated 
 
 `cpf.validate(value: unknown)`, `cnpj.validate(value: unknown)`, and `cep.validate(value: unknown)` share a discriminated result contract: `{ success: true, error: null }` or `{ success: false, error }`. Non-string values return `INVALID_TYPE` without coercion, including `null`, `undefined`, numbers, and boxed strings. Invalid strings return `INVALID_FORMAT`, `REPEATED_DIGITS`, or (CPF/CNPJ only) `INVALID_CHECKSUM`. Unexpected internal exceptions are rethrown unchanged, so implementation defects remain observable.
 
-The public result types are `cpf.CpfValidationResult`, `cnpj.CnpjValidationResult`, and `cep.CepValidationResult`. On failure, `error` is a public `Error` instance: `cpf.CpfError`, `cnpj.CnpjError`, or `cep.CepValidationError`. Its class, `name`, and readonly typed `code` are stable; `message` is descriptive text and should not be used for branching.
+The public result types are `cpf.CpfValidationResult`, `cnpj.CnpjValidationResult`, and `cep.CepValidationResult`. On failure, `error` is a public `Error` instance: `cpf.CpfError`, `cnpj.CnpjError`, or `cep.CepError`. Its class, `name`, and readonly typed `code` are stable; `message` is descriptive text and should not be used for branching.
+
+A `code` alone does not say which module failed: `INVALID_FORMAT` exists in all three. Inside a typed result that is not a problem. When handling an `unknown` caught error, check `name` (`"CpfError"`, `"CnpjError"`, or `"CepError"`) before reading `code`. Prefer this to `instanceof` if your app might load two copies of the package.
 
 ```ts
 const value: unknown = "522.639.446-21";
@@ -72,9 +74,24 @@ if (result.success) {
 }
 ```
 
-Migration: `CpfValidateResult` and `CnpjValidateResult` remain as deprecated aliases; replace them with `CpfValidationResult` and `CnpjValidationResult`. Handle non-string input through the `INVALID_TYPE` result instead of catching `TypeError`. `UNKNOWN_ERROR` is removed from validation error codes; unexpected exceptions propagate to the caller.
+Do not test the result object itself for truthiness. It is always an object, so `if (cpf.validate(value))` passes even for invalid input, and TypeScript does not flag it. Check `result.success`, or use `isValid` when you only need a boolean.
 
-CPF and CNPJ checksum validation checks structural consistency only. It neither proves issuance nor checks Receita Federal cadastral status. CEP validation checks syntax and repeated digits, has no checksum, and does not confirm postal assignment.
+### Boolean checks
+
+When you only need yes or no, use `cpf.isValid`, `cnpj.isValid`, or `cep.isValid`. They accept exactly the same inputs as `validate` and always agree with `validate(value).success`. They return `false` for non-strings and never throw for invalid input. Unlike `validate`, they construct no `Error` or result object; the validation rules themselves cost the same. Use `validate` when you need the reason (for example, to choose a message).
+
+A `true` result narrows the value to a branded string type (`cpf.Cpf`, `cnpj.Cnpj`, `cep.Cep`); `cpf.generate` and `cnpj.generate` return the same types. A branded value means only that the string passed this library's structural rules. It is the original string, unchanged: it may be masked or unmasked, and a `Cnpj` may contain lowercase letters. It is therefore not normalized; use `normalize` when you need a canonical form. It does not prove that a CPF or CNPJ was issued or is active, or that a CEP is assigned. The brand exists only in the type system, and it keeps a `string` from narrowing to `never` when the check fails. Functions that take strings accept branded values, but none requires them.
+
+```ts
+const input: unknown = body.cpf;
+if (cpf.isValid(input)) {
+  cpf.format(input); // input: cpf.Cpf, usable as a string
+}
+
+const valid = rows.map((row) => row.cnpj).filter(cnpj.isValid); // cnpj.Cnpj[]
+```
+
+CPF and CNPJ checksum validation checks structural consistency only. It neither proves issuance nor checks Receita Federal cadastral status. CEP validation checks syntax and rejects a single repeated digit (for example `00000-000`). It has no checksum and does not confirm postal assignment.
 
 ## CEP address lookup
 

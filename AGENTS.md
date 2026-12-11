@@ -96,8 +96,8 @@ packages/core/src/
     <module>/         # Feature modules (cep, cnpj, cpf, ufs)
       constants.ts    # Exported module constants (e.g., LENGTH, REGION_MAP)
       types.ts        # TypeScript types and interfaces
-      utils.ts        # Internal helpers, the module's Error class, and assertValid()
-      <module>.ts     # Public API functions (validate, format, generate, normalize, mask)
+      utils.ts        # Internal helpers, the module's Error class, error messages, and findErrorCode()
+      <module>.ts     # Public API functions (isValid, validate, format, generate, normalize, mask)
       index.ts        # Entry point re-exporting everything public from the module
 ```
 
@@ -126,12 +126,24 @@ import { defineConfig } from "vite-plus/pack"; // for tsdown.config.ts configura
 
 ## Key Conventions
 
-### 1. Validate Functions Return Results for Expected Invalid Input
+### 1. Validation Is a Pair: `isValid` and `validate`
 
-Public `validate(value: unknown)` functions return result objects for expected invalid inputs and rethrow unexpected internal exceptions unchanged:
+Each validating module exposes two public functions that accept exactly the same inputs:
+
+- `isValid(value: unknown): value is <Brand>` — fast predicate. Returns a boolean, builds no error object, and never
+  throws for invalid input. It narrows to a branded string type (e.g. `Cpf`) rather than plain `string`, so a value
+  already typed `string` does not collapse to `never` in the `false` branch.
+- `validate(value: unknown)` — detailed result for messages and boundaries. Returns a result object with `readonly`
+  fields for expected invalid input; unexpected internal exceptions propagate unchanged.
+- The brand is public API. Its doc comment in `types.ts` must say exactly what it guarantees: the string passed the
+  module's structural rules, it is the original string unchanged (masked or not, so not normalized), and it does not
+  prove issuance, registration or assignment. Functions that always return valid values (such as `generate`) return
+  the brand; no function requires it as an argument.
+- `isValid(value)` must equal `validate(value).success` for every input. Each module tests this.
 
 ```ts
 // ✅ Correct pattern
+isValid("123"); // false
 validate("123"); // { success: false, error: CpfError("INVALID_FORMAT") }
 
 validate(123); // { success: false, error: CpfError("INVALID_TYPE") }
@@ -160,13 +172,18 @@ export class CpfError extends Error {
 }
 ```
 
-### 3. Internal `assertValid` Pattern
+### 3. Internal `findErrorCode` Pattern
 
-Public `validate()` functions delegate to:
+Both `isValid()` and `validate()` delegate to one non-throwing core:
 
-- `assertValid(value)` (defined in `utils.ts`) — Enforces a strict format (raw digits OR standard mask only) throwing
-  `ModuleError("INVALID_FORMAT")` for anything else. Then it normalizes the input to digits and validates business rules
-  (checksums, identical digit guards, etc.), throwing the corresponding `ModuleError` on failure.
+- `findErrorCode(value: string)` (defined in `utils.ts`) — Returns the first failing rule's code, or `null` if valid. It
+  enforces a strict format (raw digits OR standard mask only, else `"INVALID_FORMAT"`), then normalizes the input and
+  checks business rules (identical-digit guards, checksums, etc.). It never throws for invalid input and never builds
+  error objects; do not use exceptions for control flow.
+- `isValid` is `typeof value === "string" && findErrorCode(value) === null`.
+- `validate` calls `runValidation` from `src/common/validate.ts`, which handles `INVALID_TYPE`, builds the
+  `ModuleError` from the returned code and the module's `<MODULE>_ERROR_MESSAGES` map, and returns a shared frozen
+  success result.
 
 ### 4. Options Validation
 
@@ -201,8 +218,8 @@ To add a new utility module (e.g., `rg`, `cnh`, `pis`):
 
 - `constants.ts` for regexes and lengths.
 - `types.ts` for error codes, option interfaces, and result interfaces.
-- `utils.ts` for helpers, `assertValid`, and the module's custom Error class.
-- `<module>.ts` for the public functions (`validate`, `format`, `generate`, etc.).
+- `utils.ts` for helpers, `findErrorCode`, the error-message map, and the module's custom Error class.
+- `<module>.ts` for the public functions (`isValid`, `validate`, `format`, `generate`, etc.).
 - `index.ts` to export everything public.
 
 2. **Export the namespace** in `packages/core/src/index.ts`.

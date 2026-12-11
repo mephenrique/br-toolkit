@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
 import { cep } from "../../src/index.ts";
-import { CepValidationError } from "../../src/utilities/cep";
+import { CepError } from "../../src/utilities/cep";
 import * as cepUtils from "../../src/utilities/cep/utils.ts";
 
 afterEach(() => {
@@ -77,7 +77,7 @@ describe("cep.validate", () => {
   )("returns INVALID_TYPE for non-string input %#", ({ value }) => {
     const result = cep.validate(value);
     expect(result.success).toBe(false);
-    expect(result.error).toBeInstanceOf(CepValidationError);
+    expect(result.error).toBeInstanceOf(CepError);
     expect(result.error?.code).toBe("INVALID_TYPE");
   });
 
@@ -96,12 +96,20 @@ describe("cep.validate", () => {
     },
   );
 
-  it("returns the original expected validation error", () => {
-    const error = new CepValidationError("INVALID_FORMAT");
-    vi.spyOn(cepUtils, "assertValid").mockImplementation(() => {
-      throw error;
-    });
-    expect(cep.validate("01001000").error).toBe(error);
+  it("builds the module error from the code returned by findErrorCode", () => {
+    vi.spyOn(cepUtils, "findErrorCode").mockReturnValue("REPEATED_DIGITS");
+    const result = cep.validate("01001000");
+    expect(result.success).toBe(false);
+    expect(result.error).toBeInstanceOf(CepError);
+    expect(result.error?.code).toBe("REPEATED_DIGITS");
+    expect(result.error?.message).toBe("CEP cannot consist of a single repeated digit.");
+  });
+
+  it("returns a shared, frozen success result", () => {
+    const result = cep.validate("01001000");
+    expect(result).toEqual({ success: true, error: null });
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(cep.validate("01001000")).toBe(result);
   });
 
   it.each([
@@ -112,7 +120,7 @@ describe("cep.validate", () => {
     null,
     undefined,
   ])("rethrows unexpected exceptions unchanged %#", (error) => {
-    vi.spyOn(cepUtils, "assertValid").mockImplementation(() => {
+    vi.spyOn(cepUtils, "findErrorCode").mockImplementation(() => {
       throw error;
     });
 
@@ -136,9 +144,56 @@ describe("cep.validate", () => {
     }
 
     if (!failureResult.success) {
-      expectTypeOf(failureResult.error).toEqualTypeOf<cep.CepValidationError>();
+      expectTypeOf(failureResult.error).toEqualTypeOf<cep.CepError>();
       expectTypeOf(failureResult.error.code).toEqualTypeOf<cep.CepErrorCode>();
     }
+  });
+});
+
+describe("cep.isValid", () => {
+  it.each(["01001000", "01001-000", "00000000", "00000-000", "123", "01001-A00", " 01001000 "])(
+    "agrees with validate() for %j",
+    (value) => {
+      expect(cep.isValid(value)).toBe(cep.validate(value).success);
+    },
+  );
+
+  it.each([null, undefined, 123, {}, [], new String("01001000"), Symbol("x")])(
+    "returns false without throwing for non-string input %#",
+    (value) => {
+      expect(cep.isValid(value)).toBe(false);
+    },
+  );
+
+  it("decides through findErrorCode", () => {
+    const spy = vi.spyOn(cepUtils, "findErrorCode");
+    expect(cep.isValid("123")).toBe(false);
+    expect(spy).toHaveBeenCalledExactlyOnceWith("123");
+    expect(spy).toHaveReturnedWith("INVALID_FORMAT");
+  });
+
+  it("propagates unexpected exceptions from findErrorCode", () => {
+    const defect = new Error("Internal defect");
+    vi.spyOn(cepUtils, "findErrorCode").mockImplementation(() => {
+      throw defect;
+    });
+    expect(() => cep.isValid("01001000")).toThrow(defect);
+  });
+
+  it("narrows to the branded type without collapsing string to never", () => {
+    const input: unknown = "01001000";
+    if (cep.isValid(input)) {
+      expectTypeOf(input).toEqualTypeOf<cep.Cep>();
+      expectTypeOf(input).toExtend<string>();
+    }
+
+    const text: string = "123";
+    if (!cep.isValid(text)) {
+      expectTypeOf(text).toEqualTypeOf<string>();
+    }
+
+    const values: string[] = ["01001000", "123"];
+    expectTypeOf(values.filter(cep.isValid)).toEqualTypeOf<cep.Cep[]>();
   });
 });
 
@@ -196,15 +251,15 @@ describe("cep.format", () => {
 });
 
 describe("cep errors", () => {
-  it("CepValidationError is a proper subclass of Error", () => {
-    const err = new CepValidationError("INVALID_FORMAT");
+  it("CepError is a proper subclass of Error", () => {
+    const err = new CepError("INVALID_FORMAT");
     expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(CepValidationError);
+    expect(err).toBeInstanceOf(CepError);
   });
 
-  it("CepValidationError creates typed errors with its properties", () => {
-    const validation = new CepValidationError("INVALID_FORMAT");
-    expect(validation.name).toBe("CepValidationError");
+  it("CepError creates typed errors with its properties", () => {
+    const validation = new CepError("INVALID_FORMAT");
+    expect(validation.name).toBe("CepError");
     expect(validation.code).toBe("INVALID_FORMAT");
   });
 });
@@ -276,9 +331,10 @@ describe("cep.normalize", () => {
 describe("cep namespace", () => {
   it("exposes no network lookup API", () => {
     expect(Object.keys(cep).sort()).toEqual([
-      "CepValidationError",
+      "CepError",
       "format",
       "formatAsYouType",
+      "isValid",
       "normalize",
       "validate",
     ]);
