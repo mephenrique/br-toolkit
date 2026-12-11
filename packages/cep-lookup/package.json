@@ -1,7 +1,7 @@
 {
-  "name": "@br-toolkit/cep-resolver",
+  "name": "@br-toolkit/cep-lookup",
   "version": "0.1.0",
-  "description": "Resolve Brazilian CEPs into addresses using third-party providers",
+  "description": "Look up Brazilian CEP addresses using third-party providers",
   "homepage": "https://github.com/mephenrique/br-toolkit#readme",
   "bugs": {
     "url": "https://github.com/mephenrique/br-toolkit/issues"
@@ -11,7 +11,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mephenrique/br-toolkit.git",
-    "directory": "packages/cep-resolver"
+    "directory": "packages/cep-lookup"
   },
   "files": [
     "dist"
