@@ -1,5 +1,5 @@
 {
-  "name": "brutils",
+  "name": "br-toolkit",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "format": "vp fmt",
     "test": "vp lint && pnpm -r run test",
     "ready": "vp fmt && vp lint && pnpm -r run test && pnpm -r run build",
-    "dev": "vp run @brutils/docs#dev",
+    "dev": "vp run @br-toolkit/docs#dev",
     "prepare": "vp config --no-agent"
   },
   "dependencies": {

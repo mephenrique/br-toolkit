@@ -1,14 +1,14 @@
-# brutils - The essential Brazilian toolkit for the modern web
+# br-toolkit - The essential Brazilian toolkit for the modern web
 
 This file serves as the unified documentation and guidelines for AI coding agents (Gemini, Copilot, Antigravity, Claude,
-etc.) and human contributors working on `brutils`.
+etc.) and human contributors working on `br-toolkit`.
 
 ---
 
 ## Project Overview
 
-`brutils` is a TypeScript monorepo focused on providing utilities for Brazilian business rules and data modeling,
-validation, formatting, and generation. The core of the project is the `@brutils/core` package.
+`br-toolkit` is a TypeScript monorepo focused on providing utilities for Brazilian business rules and data modeling,
+validation, formatting, and generation. The core of the project is the `@br-toolkit/core` package.
 
 ### Key Technologies
 

@@ -1,4 +1,4 @@
-import { cep, ufs } from "@brutils/core";
+import { cep, ufs } from "@br-toolkit/core";
 import type { CepProvider } from "./types";
 import {
   CepProviderNotFoundSignal,

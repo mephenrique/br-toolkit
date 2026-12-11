@@ -1,4 +1,4 @@
-import { cep } from "@brutils/core";
+import { cep } from "@br-toolkit/core";
 
 import { DEFAULT_PROVIDER_ORDER, DEFAULT_TIMEOUT_MS } from "./constants";
 import type { AddressResponse, GetAddressOptions } from "./types";
@@ -10,7 +10,7 @@ import { resolveCacheConfig, runFallback, runRace } from "./utils";
  * @param value - The CEP string to resolve.
  * @param options - Optional configuration for provider resolution, caching, timeout, and strategy.
  * @returns A promise that resolves to the address details.
- * @throws {cep.CepValidationError} From `@brutils/core`, if the value is not a string (`INVALID_TYPE`) or the CEP is invalid.
+ * @throws {cep.CepValidationError} From `@br-toolkit/core`, if the value is not a string (`INVALID_TYPE`) or the CEP is invalid.
  * @throws {CepNotFoundError} If the CEP is not found by the providers.
  * @throws {CepProviderError} If all providers fail to respond.
  *

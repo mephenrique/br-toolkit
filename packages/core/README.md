@@ -1,4 +1,4 @@
-# @brutils/core
+# @br-toolkit/core
 
 Brazilian data utilities for TypeScript.
 
@@ -25,7 +25,7 @@ Node.js 24.13.1 or newer within the Node.js 24 release line is supported. Other 
 
 `cpf.formatAsYouType` accepts an editable string, including `""` and partial input. It keeps ASCII digits only, takes the first 11, then inserts `.`, `.`, and `-` only when the following segment has a digit. For example, `"5226"` displays as `"522.6"`, `"5226394462"` as `"522.639.446-2"`, and `"522.639.446-21"` stays unchanged. Letters, Unicode numerals, and extra digits are discarded. This is **lossy input-field display**, not a parser or evidence that pasted text was valid; it does not check the checksum. Validate the **original submitted string** with `cpf.validate`, before replacing it with the displayed value. Among CPF APIs, only `formatAsYouType` _formats_ partial input; `normalize` also extracts digits from partial input, and `format` returns it unchanged.
 
-The CNPJ and CEP typing helpers follow the same display-only policy. `cep.formatAsYouType` keeps the first eight ASCII digits and adds `-` when a sixth digit exists. `cnpj.formatAsYouType` removes non-ASCII alphanumeric characters, uppercases letters, keeps the first 12 base characters, then keeps the first two ASCII digits from the remaining characters for its check-digit positions. Both accept empty and partial strings, discard excess characters, and insert separators only when the next segment exists. Use `cnpj.validate` or `cep.validate` on the original submitted string. There is currently no phone utility in `@brutils/core` to which this policy can be applied.
+The CNPJ and CEP typing helpers follow the same display-only policy. `cep.formatAsYouType` keeps the first eight ASCII digits and adds `-` when a sixth digit exists. `cnpj.formatAsYouType` removes non-ASCII alphanumeric characters, uppercases letters, keeps the first 12 base characters, then keeps the first two ASCII digits from the remaining characters for its check-digit positions. Both accept empty and partial strings, discard excess characters, and insert separators only when the next segment exists. Use `cnpj.validate` or `cep.validate` on the original submitted string. There is currently no phone utility in `@br-toolkit/core` to which this policy can be applied.
 
 `cpf.mask` displays a complete CPF with hidden digits. It accepts exactly 11 ASCII digits or the canonical `###.###.###-##` shape without checking the checksum. The default `"suffix"` mode reveals only the last two digits; `"prefix-suffix"` reveals the first three and last two; `"redacted"` hides every digit. The optional `char` replaces each hidden digit and defaults to `"*"`. It must be exactly one visible Unicode code point (counted by code point, not grapheme, so `"🔒"` is accepted but `"🔒️"` with a variation selector is not) and cannot be a number, whitespace, mark, control, format, or invisible filler character, `.`, or `-`:
 
@@ -54,7 +54,7 @@ Generation uses `Math.random`, which is not cryptographically secure. Generated 
 - `validate` accepts only 11 ASCII digits or exact `###.###.###-##`. Whitespace, other punctuation, and non-ASCII numerals are rejected.
 - `INVALID_FORMAT` covers both length and syntax failures. No `INVALID_LENGTH` code is added unless callers need to tell them apart.
 - CPF, CNPJ, and CEP validators accept `unknown` and return `INVALID_TYPE` for non-string values. Unexpected internal exceptions are rethrown unchanged.
-- CNPJ and CEP adopt a coherent contract in [#65](https://github.com/youphenrique/brutils/issues/65) and [#66](https://github.com/youphenrique/brutils/issues/66).
+- CNPJ and CEP adopt a coherent contract in [#65](https://github.com/mephenrique/br-toolkit/issues/65) and [#66](https://github.com/mephenrique/br-toolkit/issues/66).
 
 ## Validation results
 
@@ -78,14 +78,14 @@ CPF and CNPJ checksum validation checks structural consistency only. It neither 
 
 ## CEP address lookup
 
-`@brutils/core` performs no I/O. `cep.getAddress`, `cep.clearCache`, `cep.resetThrottler`, `cep.PROVIDERS`, `cep.CepNotFoundError`, and `cep.CepProviderError` moved to [`@brutils/cep-resolver`](../cep-resolver), which is versioned separately because it depends on third-party provider APIs:
+`@br-toolkit/core` performs no I/O. `cep.getAddress`, `cep.clearCache`, `cep.resetThrottler`, `cep.PROVIDERS`, `cep.CepNotFoundError`, and `cep.CepProviderError` moved to [`@br-toolkit/cep-resolver`](../cep-resolver), which is versioned separately because it depends on third-party provider APIs:
 
 ```ts
 // Before
-import { cep } from "@brutils/core";
+import { cep } from "@br-toolkit/core";
 await cep.getAddress("01001-000");
 
 // After
-import { getAddress } from "@brutils/cep-resolver";
+import { getAddress } from "@br-toolkit/cep-resolver";
 await getAddress("01001-000");
 ```

@@ -1,16 +1,17 @@
 {
-  "name": "@brutils/core",
+  "name": "@br-toolkit/core",
   "version": "0.1.0",
   "description": "TypeScript library for brazilian business utilities",
-  "homepage": "https://github.com/author/library#readme",
+  "homepage": "https://github.com/mephenrique/br-toolkit#readme",
   "bugs": {
-    "url": "https://github.com/youphenrique/brutils/issues"
+    "url": "https://github.com/mephenrique/br-toolkit/issues"
   },
   "license": "MIT",
   "author": "Paulo Henrique <pauloh1288@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/youphenrique/brutils.git"
+    "url": "git+https://github.com/mephenrique/br-toolkit.git",
+    "directory": "packages/core"
   },
   "files": [
     "dist"

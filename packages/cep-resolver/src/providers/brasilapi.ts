@@ -5,7 +5,7 @@ import {
   unfetch,
 } from "../utils";
 import type { CepProvider } from "./types";
-import { ufs } from "@brutils/core";
+import { ufs } from "@br-toolkit/core";
 
 type BrasilApiResponse = {
   cep?: string;

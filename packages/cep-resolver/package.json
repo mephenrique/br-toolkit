@@ -1,15 +1,16 @@
 {
-  "name": "@brutils/cep-resolver",
+  "name": "@br-toolkit/cep-resolver",
   "version": "0.1.0",
   "description": "Resolve Brazilian CEPs into addresses using third-party providers",
+  "homepage": "https://github.com/mephenrique/br-toolkit#readme",
   "bugs": {
-    "url": "https://github.com/youphenrique/brutils/issues"
+    "url": "https://github.com/mephenrique/br-toolkit/issues"
   },
   "license": "MIT",
   "author": "Paulo Henrique <pauloh1288@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/youphenrique/brutils.git",
+    "url": "git+https://github.com/mephenrique/br-toolkit.git",
     "directory": "packages/cep-resolver"
   },
   "files": [
@@ -29,7 +30,7 @@
     "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
-    "@brutils/core": "workspace:^"
+    "@br-toolkit/core": "workspace:^"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "catalog:",

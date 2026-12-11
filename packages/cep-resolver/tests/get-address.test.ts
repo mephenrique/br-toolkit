@@ -1,4 +1,4 @@
-import { cep } from "@brutils/core";
+import { cep } from "@br-toolkit/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
