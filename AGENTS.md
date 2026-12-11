@@ -144,7 +144,10 @@ literal error codes:
 
 ```ts
 export type CpfErrorCode =
-  "INVALID_TYPE" | "INVALID_FORMAT" | "REPEATED_DIGITS" | "INVALID_CHECKSUM";
+  | "INVALID_TYPE"
+  | "INVALID_FORMAT"
+  | "REPEATED_DIGITS"
+  | "INVALID_CHECKSUM";
 
 export class CpfError extends Error {
   constructor(

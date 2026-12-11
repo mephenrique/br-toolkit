@@ -6,8 +6,12 @@ export default defineConfig({
     exports: true,
     // Fail the build on any warning, including publint warnings, so packaging regressions can't slip through.
     failOnWarn: true,
-    // Emitted on every build while TypeScript 7's API is experimental; not actionable here.
-    suppressWarnings: ["TypeScript 7.0 does not yet have a stable API"],
+    // TypeScript 7.0.2 is still the latest stable release. Remove these exceptions
+    // after upgrading to stable TypeScript 7.1 and its supported declaration generator.
+    suppressWarnings: [
+      "TypeScript 7.0 does not yet have a stable API",
+      "The `tsgo` generator on TypeScript 7.0 is deprecated and will be removed in the next minor. Upgrade to TypeScript 7.1 or later.",
+    ],
     // publint and attw run against a single tarball packed with the workspace's package manager.
     publint: true,
     attw: {

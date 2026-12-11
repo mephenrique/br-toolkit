@@ -14,7 +14,7 @@
     "typescript": "catalog:"
   },
   "devDependencies": {
-    "vite": "workspace:*",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "engines": {
