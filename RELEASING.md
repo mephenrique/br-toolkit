@@ -32,25 +32,36 @@ Always publish through this workflow. Running `npm publish` in a package directo
 
 **npm** (needs npm 11.15.0 or newer and 2FA on your account)
 
-1. Create the `br-toolkit` organization.
+1. Create the `br-toolkit` organization, then run `npm login`.
 2. A trusted publisher can only be added to a package that already exists. Staging a package for the first time creates
-   it with a public `0.0.0-stage` placeholder:
+   it with a public `0.0.0-stage` placeholder. From an up-to-date `main`:
 
    ```sh
    pnpm --filter @br-toolkit/core run build
    pnpm --filter @br-toolkit/core pack --pack-destination /tmp/br-toolkit
-   npm stage publish /tmp/br-toolkit/br-toolkit-core-*.tgz --access public
+   npm stage publish /tmp/br-toolkit/br-toolkit-core-<version>.tgz --access public --tag alpha
    ```
 
-   Then reject that staged version, so the first real release comes from CI.
+   npm requires `--tag` for a prerelease. Match it to the version: `alpha`, `beta` or `rc`.
 
-3. Add the trusted publisher with permission to stage only. It expires unless it is used within 2 days, so do this just
-   before the first release:
+3. Reject that staged version, so the first real release comes from CI. Do not skip this: a staged version reserves its
+   number, and CI could not stage the same one.
+
+   ```sh
+   npm stage list @br-toolkit/core
+   npm stage reject <stage-id>
+   ```
+
+4. Add the trusted publisher with permission to stage only. It expires unless the first release is published within 2
+   days, so do this when you are ready to release and approve:
 
    ```sh
    npm trust github @br-toolkit/core --repo mephenrique/br-toolkit --file release.yml --env npm --allow-stage-publish
    ```
 
-4. In the package's **Publishing access** settings, select "Require two-factor authentication and disallow tokens".
+5. In the package's **Publishing access** settings, select "Require two-factor authentication and disallow tokens".
 
-Repeat steps 2 to 4 for `@br-toolkit/cep-lookup`.
+After the first release, run `npm dist-tag ls @br-toolkit/core`. If `latest` points to the `0.0.0-stage` placeholder, a
+plain `npm install` would get an empty package, so install with the prerelease tag until a stable version is out.
+
+Repeat steps 2 to 5 for `@br-toolkit/cep-lookup` once `core` is live.
