@@ -17,4 +17,8 @@ catalog:
 
 catalogMode: prefer
 overrides:
+  # vite-plus pins builds that crash (SIGILL) on CPUs without BMI2: oxc-project/oxc#30164.
+  # Remove once vite-plus ships oxfmt >= 0.84.0 and oxlint >= 1.99.0.
+  oxfmt: 0.84.0
+  oxlint: 1.99.0
   vite@*: "catalog:"
