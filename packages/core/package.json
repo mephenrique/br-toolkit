@@ -2,6 +2,17 @@
   "name": "@br-toolkit/core",
   "version": "0.1.0",
   "description": "TypeScript library for brazilian business utilities",
+  "keywords": [
+    "brasil",
+    "brazil",
+    "cep",
+    "cnpj",
+    "cpf",
+    "formatação",
+    "uf",
+    "validação",
+    "validation"
+  ],
   "homepage": "https://github.com/mephenrique/br-toolkit#readme",
   "bugs": {
     "url": "https://github.com/mephenrique/br-toolkit/issues"
@@ -17,6 +28,7 @@
     "dist"
   ],
   "type": "module",
+  "sideEffects": false,
   "types": "./dist/index.d.mts",
   "exports": {
     ".": "./src/index.ts",
