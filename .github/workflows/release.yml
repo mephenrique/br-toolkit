@@ -1,0 +1,122 @@
+name: Release
+
+# Push a tag such as `@br-toolkit/core@1.0.0` to stage that package on npm. See RELEASING.md.
+on:
+  push:
+    tags: ["@br-toolkit/*@*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Runs dependency code, so it must never receive `id-token: write`.
+  build:
+    name: Validate and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      dist-tag: ${{ steps.release.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@3754dd7dbdb32bd8f6d28b6043de13ad3a75f21f # v1.21.1
+        with:
+          node-version: "24.24.0"
+          # Release builds must not restore caches that other workflow runs can write.
+          cache: false
+          run-install: |
+            args: ["--frozen-lockfile"]
+
+      - name: Check the tag against main and package.json
+        id: release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          name="${TAG%@*}"
+          version="${TAG##*@}"
+          case "$name" in
+            @br-toolkit/core | @br-toolkit/cep-lookup) dir="packages/${name#@br-toolkit/}" ;;
+            *) fail "Unknown package in tag: $TAG" ;;
+          esac
+
+          git merge-base --is-ancestor HEAD origin/main || fail "The tagged commit is not on main."
+
+          actual="$(jq -r '.name + "@" + .version' "$dir/package.json")"
+          [ "$actual" = "$TAG" ] || fail "Tag is $TAG but $dir/package.json is $actual."
+
+          # 1.0.0 -> latest, 1.0.0-alpha.0 -> alpha
+          dist_tag=latest
+          if [[ "$version" == *-* ]]; then
+            dist_tag="${version#*-}"
+            dist_tag="${dist_tag%%.*}"
+            [[ "$dist_tag" =~ ^(alpha|beta|rc)$ ]] || fail "Prereleases must be alpha, beta or rc."
+          fi
+
+          {
+            echo "name=$name"
+            echo "dist-tag=$dist_tag"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Format, lint, and type-aware checks
+        run: vp check
+
+      - name: Type check
+        run: pnpm -r run typecheck
+
+      - name: Test
+        run: pnpm -r run test
+
+      - name: Build
+        run: pnpm -r run build
+
+      # pnpm applies `publishConfig.exports` and replaces `workspace:` ranges; npm does not.
+      - name: Pack
+        env:
+          NAME: ${{ steps.release.outputs.name }}
+        run: |
+          pnpm --filter "$NAME" pack --pack-destination "$RUNNER_TEMP/package"
+          tar -tzf "$RUNNER_TEMP"/package/*.tgz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Holds the npm identity: no checkout, no dependency install, no package scripts.
+  publish:
+    name: Stage on npm
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Bundles npm 11.21.3; `npm stage` needs 11.15.0 or newer.
+          node-version: "24.24.0"
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+
+      - name: Stage for approval
+        env:
+          DIST_TAG: ${{ needs.build.outputs.dist-tag }}
+        run: npm stage publish ./package/*.tgz --provenance --access public --ignore-scripts --tag "$DIST_TAG"
