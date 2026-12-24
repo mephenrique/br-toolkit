@@ -1,6 +1,6 @@
 {
   "name": "@br-toolkit/cep-lookup",
-  "version": "0.1.0",
+  "version": "1.0.0-alpha.0",
   "description": "Look up Brazilian CEP addresses using third-party providers",
   "homepage": "https://github.com/mephenrique/br-toolkit#readme",
   "bugs": {
