@@ -111,4 +111,56 @@ describe("cep throttle", () => {
     resetThrottler();
     await eleventh;
   });
+
+  it("starts no timer on import", async () => {
+    vi.resetModules();
+    const before = vi.getTimerCount();
+
+    await import("../src/index.ts");
+
+    expect(vi.getTimerCount()).toBe(before);
+  });
+
+  it("keeps a timer only while requests are waiting", async () => {
+    await Promise.all(Array.from({ length: 10 }, () => throttleProvider("viacep")));
+    expect(vi.getTimerCount()).toBe(0);
+
+    const eleventh = throttleProvider("viacep");
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(1000);
+    await eleventh;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("releases a long queue in order, one batch per second", async () => {
+    const released: number[] = [];
+    const calls = Array.from({ length: 25 }, (_, index) =>
+      throttleProvider("viacep").then(() => released.push(index)),
+    );
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(released).toHaveLength(10);
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(released).toHaveLength(10);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(released).toHaveLength(20);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await Promise.all(calls);
+    expect(released).toEqual(Array.from({ length: 25 }, (_, index) => index));
+  });
+
+  it("refills after an idle period without exceeding the limit", async () => {
+    await Promise.all(Array.from({ length: 10 }, () => throttleProvider("viacep")));
+
+    vi.advanceTimersByTime(5000);
+    await Promise.all(Array.from({ length: 10 }, () => throttleProvider("viacep")));
+    expect(vi.getTimerCount()).toBe(0);
+
+    void throttleProvider("viacep");
+    expect(vi.getTimerCount()).toBe(1);
+  });
 });

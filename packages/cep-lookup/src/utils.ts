@@ -90,31 +90,49 @@ export function clearCache(): void {
   defaultCacheStore.clear();
 }
 
+const REFILL_INTERVAL_MS = 1000;
+
+/**
+ * Allows `rps` requests per second and queues the rest. Refills are computed from
+ * elapsed time, so a timer exists only while requests are waiting. An idle bucket
+ * must not hold a timer, because it would keep the Node.js process alive.
+ */
 class TokenBucket {
   private tokens: number;
+  private lastRefill = performance.now();
   private readonly queue: Array<() => void> = [];
-  private readonly maxTokens: number;
-  private readonly timer: ReturnType<typeof setInterval>;
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly rps: number) {
-    this.maxTokens = rps;
     this.tokens = rps;
-
-    this.timer = setInterval(() => {
-      this.tokens = Math.min(this.tokens + this.rps, this.maxTokens);
-      this.flushQueue();
-    }, 1000);
   }
 
-  private flushQueue(): void {
+  private refill(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.tokens = this.rps;
+    this.lastRefill = performance.now();
+
     while (this.tokens > 0 && this.queue.length > 0) {
       this.tokens -= 1;
-      const next = this.queue.shift();
-      next?.();
+      this.queue.shift()?.();
+    }
+
+    if (this.queue.length > 0) {
+      this.scheduleRefill();
     }
   }
 
+  private scheduleRefill(): void {
+    const elapsed = performance.now() - this.lastRefill;
+    this.timer ??= setTimeout(() => this.refill(), REFILL_INTERVAL_MS - elapsed);
+  }
+
   take(): Promise<void> {
+    if (performance.now() - this.lastRefill >= REFILL_INTERVAL_MS) {
+      this.refill();
+    }
+
     if (this.tokens > 0) {
       this.tokens -= 1;
       return Promise.resolve();
@@ -122,14 +140,15 @@ class TokenBucket {
 
     return new Promise((resolve) => {
       this.queue.push(resolve);
+      this.scheduleRefill();
     });
   }
 
   stop(): void {
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
+    this.timer = undefined;
     while (this.queue.length > 0) {
-      const queued = this.queue.shift();
-      queued?.();
+      this.queue.shift()?.();
     }
   }
 }
