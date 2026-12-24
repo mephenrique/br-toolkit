@@ -80,6 +80,9 @@ jobs:
       - name: Build
         run: pnpm -r run build
 
+      - name: Check tree-shaking and bundle sizes
+        run: pnpm run check:bundles
+
       # pnpm applies `publishConfig.exports` and replaces `workspace:` ranges; npm does not.
       - name: Pack
         env:

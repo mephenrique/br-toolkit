@@ -75,6 +75,7 @@ All package development tasks should ideally go through the `vp` CLI or pnpm wor
 | **Root**            | Full validation pipeline        | `pnpm run ready`                         |
 | **Root**            | Run linting and workspace tests | `pnpm run test`                          |
 | **Root**            | Build all packages in monorepo  | `pnpm -r run build`                      |
+| **Root**            | Check tree-shaking and sizes    | `pnpm run check:bundles` (build first)   |
 | **`packages/core`** | Run all tests                   | `vp test`                                |
 | **`packages/core`** | Run a specific test             | `vp test <pattern>` (e.g. `vp test cpf`) |
 | **`packages/core`** | Build library                   | `vp pack`                                |
@@ -222,6 +223,7 @@ To add a new utility module (e.g., `rg`, `cnh`, `pis`):
 - `<module>.ts` for the public functions (`isValid`, `validate`, `format`, `generate`, etc.).
 - `index.ts` to export everything public.
 
-2. **Export the namespace** in `packages/core/src/index.ts`.
+2. **Export the namespace** in `packages/core/src/index.ts`. Then add the module to `MARKERS` and
+   `LIMITS` in `scripts/check-bundles.ts`.
 3. **Write comprehensive tests** under `packages/core/tests/<module>/<module>.test.ts`.
 4. **Verify changes** by running `pnpm run ready` and building using `pnpm -r run build` from the workspace root.

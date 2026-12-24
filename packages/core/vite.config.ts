@@ -2,6 +2,9 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   pack: {
+    // Keep one output file per source file, so bundlers can drop unused modules through
+    // `sideEffects: false`. `scripts/check-bundles.ts` verifies it.
+    unbundle: true,
     dts: true,
     // Workspace consumers resolve source; `publishConfig` points published exports at `dist`.
     exports: { devExports: true },

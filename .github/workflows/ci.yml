@@ -44,3 +44,6 @@ jobs:
 
       - name: Build
         run: pnpm -r run build
+
+      - name: Check tree-shaking and bundle sizes
+        run: pnpm run check:bundles

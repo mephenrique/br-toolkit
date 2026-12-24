@@ -6,7 +6,8 @@
   "scripts": {
     "format": "vp fmt",
     "test": "vp lint && pnpm -r run test",
-    "ready": "vp fmt && vp lint && pnpm -r run test && pnpm -r run build",
+    "check:bundles": "node scripts/check-bundles.ts",
+    "ready": "vp fmt && vp lint && pnpm -r run test && pnpm -r run build && pnpm run check:bundles",
     "dev": "vp run @br-toolkit/docs#dev",
     "prepare": "vp config --no-agent"
   },
@@ -14,6 +15,7 @@
     "typescript": "catalog:"
   },
   "devDependencies": {
+    "esbuild": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },

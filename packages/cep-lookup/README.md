@@ -5,10 +5,10 @@ Finds the address for a Brazilian CEP through ViaCEP, BrasilAPI and ApiCEP. If o
 ## Install
 
 ```sh
-npm install @br-toolkit/cep-lookup
+npm install @br-toolkit/cep-lookup@alpha
 ```
 
-This package has not reached 1.0, so APIs may still change.
+Version 1.0 is in prerelease, and APIs may still change.
 
 ## Requirements
 

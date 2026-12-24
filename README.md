@@ -26,7 +26,7 @@ if (!result.success) {
   boolean and narrows the type.
 - **One consistent API.** CPF, CNPJ and CEP share the same function names and result shape.
 - **Made for forms.** `formatAsYouType` formats partial input as the user types, and `cpf.mask` hides digits for display.
-- **Small.** The core has no dependencies and is ESM-only, so bundlers can drop most of what you do not use.
+- **Small.** The core has no dependencies, is ESM-only, and is tree-shakeable: bundlers drop the modules you do not use.
 
 ## Packages
 

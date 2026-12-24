@@ -10,6 +10,7 @@ allowBuilds:
 catalog:
   "@arethetypeswrong/core": ^0.18.5
   "@types/node": ^24
+  esbuild: ^0.28.0
   publint: ^0.3.24
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
