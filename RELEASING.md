@@ -62,9 +62,17 @@ Always publish through this workflow. Running `npm publish` in a package directo
    npm trust github @br-toolkit/core --repo mephenrique/br-toolkit --file release.yml --env npm --allow-stage-publish
    ```
 
-5. In the package's **Publishing access** settings, select "Require two-factor authentication and disallow tokens".
+5. On npmjs.com, open the package's **Settings** tab. Under **Publishing access**, select "Require two-factor
+   authentication and disallow bypass 2fa tokens (recommended)". Releases from CI keep working.
 
-After that release, run `npm dist-tag ls @br-toolkit/core`. If `latest` points to the `0.0.0-stage` placeholder, a
-plain `npm install` would get an empty package, so install with the prerelease tag until a stable version is out.
+6. After the first release from CI, point `latest` to it:
 
-Repeat steps 2 to 5 for `@br-toolkit/cep-lookup` once `core` is live.
+   ```sh
+   npm dist-tag add @br-toolkit/core@<version> latest
+   npm dist-tag ls @br-toolkit/core
+   ```
+
+   Until then, `latest` is npm's empty `0.0.0-stage` placeholder, and a plain `npm install` gets that. CI moves only the
+   prerelease tag, so `latest` stays on this version until you move it or release a stable version.
+
+Repeat steps 2 to 6 for `@br-toolkit/cep-lookup` once `core` is live.
